@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gemini RAG • AI Document Chatbot</title>
+  <meta name="description" content="A ChatGPT and Gemini-inspired chatbot interface connected to your Chroma vector database with LangChain conversation memory.">
+  
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Markdown parser and code syntax highlighter -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Collapsible Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-sparkle">✦</div>
+          <span class="brand-title">DocuGemini</span>
+        </div>
+        <button id="new-chat-btn" class="new-chat-btn" title="Start a fresh conversation">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>New Chat</span>
+        </button>
+      </div>
+
+      <!-- Chat History Sessions List -->
+      <div class="sidebar-section">
+        <div class="section-label">Recent Conversations</div>
+        <div class="session-list" id="session-list">
+          <!-- Dynamic session items injected by app.js -->
+        </div>
+      </div>
+
+      <!-- Vector Store Status Footer -->
+      <div class="sidebar-footer">
+        <div class="db-status-badge">
+          <span class="status-dot"></span>
+          <div class="status-info">
+            <span class="status-title">Chroma DB Connected</span>
+            <span class="status-sub">Sample Document Index</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Chat Workspace -->
+    <main class="chat-workspace">
+      <!-- Top Navigation Bar -->
+      <header class="topbar">
+        <button id="toggle-sidebar-btn" class="icon-btn" title="Toggle Sidebar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="9" y1="3" x2="9" y2="21"></line>
+          </svg>
+        </button>
+
+        <div class="model-badge">
+          <span class="sparkle-mini">✦</span>
+          <span id="model-name">Gemini RAG + Memory</span>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="clear-chat-btn" class="text-btn" title="Clear current conversation">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+            <span>Clear</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Message Stream -->
+      <div class="messages-container" id="messages-container">
+        <!-- Hero Welcome Area (Visible when empty) -->
+        <div class="hero-welcome" id="hero-welcome">
+          <div class="hero-sparkle">✦</div>
+          <h1 class="hero-title">What would you like to know?</h1>
+          <p class="hero-subtitle">Ask any question to search your Chroma vector database. Every answer is retrieved from your document chunks with conversation memory.</p>
+
+          <!-- Suggestion Chips -->
+          <div class="suggestion-grid">
+            <button class="suggestion-chip" data-question="What is a binary tree?">
+              <span class="chip-icon">🌳</span>
+              <div class="chip-text">
+                <span class="chip-title">What is a binary tree?</span>
+                <span class="chip-sub">Basic tree definition and properties</span>
+              </div>
+            </button>
+
+            <button class="suggestion-chip" data-question="What is BST?">
+              <span class="chip-icon">⚡</span>
+              <div class="chip-text">
+                <span class="chip-title">What is BST?</span>
+                <span class="chip-sub">Binary Search Tree invariant & rules</span>
+              </div>
+            </button>
+
+            <button class="suggestion-chip" data-question="Why is an inorder traversal sorted in a BST?">
+              <span class="chip-icon">🔍</span>
+              <div class="chip-text">
+                <span class="chip-title">Inorder Traversal Property</span>
+                <span class="chip-sub">Why BST traversal yields sorted items</span>
+              </div>
+            </button>
+
+            <button class="suggestion-chip" data-question="How is a binary tree represented in code?">
+              <span class="chip-icon">💻</span>
+              <div class="chip-text">
+                <span class="chip-title">TreeNode Implementation</span>
+                <span class="chip-sub">Pointers, struct, and child references</span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Chat Messages Container -->
+        <div class="messages-list" id="messages-list">
+          <!-- Dynamic chat message bubbles injected here -->
+        </div>
+
+        <!-- Typing / Loading Indicator -->
+        <div class="typing-indicator" id="typing-indicator" style="display: none;">
+          <div class="avatar-gemini">✦</div>
+          <div class="typing-bubble">
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Floating Prompt Input Bar -->
+      <div class="input-container">
+        <form id="chat-form" class="chat-form">
+          <div class="input-card">
+            <textarea
+              id="user-input"
+              rows="1"
+              placeholder="Ask a question about your document..."
+              autocomplete="off"
+              spellcheck="false"
+              required
+            ></textarea>
+            
+            <button type="submit" id="send-btn" class="send-btn" title="Send message (Enter)" disabled>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </div>
+        </form>
+        <div class="input-footer">
+          <span>Grounded in your local Chroma vector database • Powered by Google Gemini & LangChain LCEL</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
